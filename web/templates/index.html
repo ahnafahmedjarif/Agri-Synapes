@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agri-Synapses</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1a0f;
+      --bg2: #111f13;
+      --bg3: #162019;
+      --green: #4ade80;
+      --green-dim: #22c55e;
+      --green-dark: #166534;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --text: #e8f5e9;
+      --text-dim: #86a88a;
+      --border: rgba(74, 222, 128, 0.15);
+      --border-bright: rgba(74, 222, 128, 0.35);
+      --card: rgba(255,255,255,0.03);
+      --radius: 16px;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    header {
+      padding: 16px 0 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .logo-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(18px, 4vw, 26px);
+      color: var(--green);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Club info in navbar */
+    .club-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 1;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .club-name {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(10px, 2.5vw, 13px);
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .club-college {
+      font-family: 'DM Mono', monospace;
+      font-size: clamp(9px, 2vw, 11px);
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: clamp(10px, 2.5vw, 12px);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Main layout */
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .main.result-mode {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 720px) {
+      .main { grid-template-columns: 1fr; }
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: all 0.4s ease;
+    }
+
+    .card.hidden {
+      display: none;
+    }
+
+    .card-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      opacity: 0.6;
+      flex-shrink: 0;
+    }
+
+    /* Retake button inside results header */
+    .btn-retake {
+      background: transparent;
+      border: 1px solid var(--border-bright);
+      color: var(--text-dim);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-retake:hover { border-color: var(--green); color: var(--green); }
+    .btn-retake.hidden { display: none; }
+
+    /* Camera panel */
+    .camera-body { padding: 16px; }
+
+    #video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #0a130b;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    #video {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #canvas { display: none; }
+
+    #preview-img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .video-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--text-dim);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .corner-tl, .corner-tr, .corner-bl, .corner-br {
+      position: absolute;
+      width: 18px; height: 18px;
+      border-color: var(--green);
+      border-style: solid;
+      opacity: 0.5;
+    }
+    .corner-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+    .corner-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+    .corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+    .corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+    .scan-line {
+      position: absolute;
+      left: 8px; right: 8px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      animation: scan 2.5s ease-in-out infinite;
+      opacity: 0;
+    }
+
+    @keyframes scan {
+      0% { top: 8px; opacity: 0; }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% { top: calc(100% - 8px); opacity: 0; }
+    }
+
+    .scan-line.active { animation-play-state: running; }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px 8px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px; /* touch target */
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn svg { flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--green);
+      color: #0a130b;
+    }
+    .btn-primary:not(:disabled):hover { background: #86efac; }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border-bright);
+      color: var(--text);
+    }
+    .btn-secondary:not(:disabled):hover { border-color: var(--green); color: var(--green); }
+
+    .upload-alt {
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .upload-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: color 0.15s;
+      display: inline-block;
+      padding: 6px 0; /* bigger touch zone */
+    }
+    .upload-label:hover { color: var(--green); }
+    #file-input { display: none; }
+
+    /* Results panel */
+    .results-body { padding: 16px; }
+
+    .placeholder {
+      text-align: center;
+      padding: 50px 16px;
+      color: var(--text-dim);
+    }
+
+    .placeholder p {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* Result layout: side by side image + info on desktop, stacked on mobile */
+    .result-inner {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 620px) {
+      .result-inner {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+
+    .result-img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .result-info { min-width: 0; }
+
+    .disease-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .disease-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(22px, 5vw, 28px);
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .disease-name.healthy { color: var(--green); }
+    .disease-name.disease { color: var(--amber); }
+
+    .plant-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid var(--border-bright);
+      color: var(--green);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .conf-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .conf-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .conf-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .conf-bar-bg {
+      height: 4px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s ease;
+    }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .description {
+      font-size: 14px;
+      color: var(--text-dim);
+      line-height: 1.7;
+      margin-bottom: 18px;
+    }
+
+    /* Solutions grid */
+    .solutions-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-mode .solutions-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 500px) {
+      .result-mode .solutions-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .solution-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      animation: fadeUp 0.3s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .solution-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--green);
+      min-width: 20px;
+      padding-top: 1px;
+      flex-shrink: 0;
+    }
+
+    /* Loading */
+    .loading-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 60px 20px;
+    }
+
+    .spinner {
+      width: 34px; height: 34px;
+      border: 2px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .error-box {
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248,113,113,0.25);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--red);
+    }
+
+    footer {
+      margin-top: 48px;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      line-height: 1.8;
+    }
+
+    /* Responsive: very small phones */
+    @media (max-width: 360px) {
+      .club-info { display: none; }
+      .btn { font-size: 12px; padding: 10px 6px; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-name">Agri-Synapses</span>
+          <span class="logo-tag">v1.0</span>
+        </div>
+
+        <div class="club-info">
+          <span class="club-name">Rajshahi College Science Club</span>
+          <span class="club-college">Rajshahi College</span>
+        </div>
+
+        <div class="header-right">
+          <div class="status-badge">
+            <div class="status-dot"></div>
+            <span id="api-status">Connecting...</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      <!-- Camera panel -->
+      <div class="card" id="camera-card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="dot"></div>
+            <span class="card-label">Capture leaf</span>
+          </div>
+        </div>
+        <div class="camera-body">
+          <div id="video-wrap">
+            <video id="video" autoplay playsinline muted></video>
+            <img id="preview-img" alt="Captured leaf" />
+            <canvas id="canvas"></canvas>
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+            <div class="scan-line" id="scan-line"></div>
+            <div class="video-overlay" id="start-overlay">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+                <path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.9L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+              </svg>
+              <p style="font-family:'DM Mono',monospace;font-size:12px;line-height:1.6">
+                Click "Start camera"<br/>to begin
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btn-camera" onclick="startCamera()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.9L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+              </svg>
+              Start camera
+            </button>
+            <button class="btn btn-primary" id="btn-capture" onclick="capture()" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"/><path d="M6.343 6.343A8 8 0 1017.657 17.657 8 8 0 006.343 6.343z"/>
+              </svg>
+              Capture
+            </button>
+          </div>
+
+          <div class="upload-alt">
+            <label class="upload-label" for="file-input">or upload an image ↑</label>
+            <input type="file" id="file-input" accept="image/*" onchange="handleFileUpload(event)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Results panel -->
+      <div class="card" id="results-card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="dot"></div>
+            <span class="card-label">Prediction results</span>
+          </div>
+          <button class="btn-retake hidden" id="btn-retake" onclick="retake()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            Retake
+          </button>
+        </div>
+        <div class="results-body" id="results-body">
+          <div class="placeholder">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.2" style="margin:0 auto 12px;display:block">
+              <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+            </svg>
+            <p>Capture or upload a leaf image<br/>to detect plant disease</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      Agri-Synapses &nbsp;·&nbsp; ML-powered plant disease detection<br/>
+      Rajshahi College Science Club
+    </footer>
+  </div>
+
+  <script>
+    const API = 'http://localhost:8000';
+    let stream = null;
+
+    async function checkHealth() {
+      try {
+        const r = await fetch(`${API}/health`);
+        document.getElementById('api-status').textContent = r.ok ? 'API online' : 'API error';
+      } catch {
+        document.getElementById('api-status').textContent = 'API offline';
+      }
+    }
+    checkHealth();
+
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } }
+        });
+        const video = document.getElementById('video');
+        video.srcObject = stream;
+        video.style.display = 'block';
+        document.getElementById('preview-img').style.display = 'none';
+        document.getElementById('start-overlay').style.display = 'none';
+        document.getElementById('scan-line').classList.add('active');
+        document.getElementById('btn-capture').disabled = false;
+        document.getElementById('btn-camera').textContent = 'Camera on';
+      } catch {
+        alert('Camera access denied or unavailable. Please use the upload option.');
+      }
+    }
+
+    function capture() {
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      canvas.toBlob(blob => {
+        stopCamera();
+        sendToAPI(blob, 'capture.jpg');
+      }, 'image/jpeg', 0.92);
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      stopCamera();
+      sendToAPI(file, file.name);
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      document.getElementById('scan-line').classList.remove('active');
+    }
+
+    function retake() {
+      document.getElementById('camera-card').classList.remove('hidden');
+      document.getElementById('main').classList.remove('result-mode');
+      document.getElementById('btn-retake').classList.add('hidden');
+      document.getElementById('btn-capture').disabled = true;
+      document.getElementById('btn-camera').textContent = 'Start camera';
+      document.getElementById('video').style.display = 'block';
+      document.getElementById('preview-img').style.display = 'none';
+      document.getElementById('start-overlay').style.display = 'flex';
+      document.getElementById('file-input').value = '';
+      document.getElementById('results-body').innerHTML = `
+        <div class="placeholder">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.2" style="margin:0 auto 12px;display:block">
+            <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+          </svg>
+          <p>Capture or upload a leaf image<br/>to detect plant disease</p>
+        </div>`;
+    }
+
+    async function sendToAPI(blob, filename) {
+      document.getElementById('camera-card').classList.add('hidden');
+      document.getElementById('main').classList.add('result-mode');
+      document.getElementById('btn-retake').classList.remove('hidden');
+
+      showLoading();
+
+      const form = new FormData();
+      form.append('image', blob, filename);
+
+      try {
+        const r = await fetch(`${API}/predict`, { method: 'POST', body: form });
+        if (!r.ok) {
+          const err = await r.json();
+          showError(err.detail || 'Prediction failed.');
+          return;
+        }
+        showResult(await r.json());
+      } catch {
+        showError('Could not reach the API. Make sure the backend is running on port 8000.');
+      }
+    }
+
+    function showLoading() {
+      document.getElementById('results-body').innerHTML = `
+        <div class="loading-wrap">
+          <div class="spinner"></div>
+          <p class="loading-text">Analyzing leaf...</p>
+        </div>`;
+    }
+
+    function showError(msg) {
+      document.getElementById('results-body').innerHTML = `
+        <div style="padding:16px"><div class="error-box">${msg}</div></div>`;
+    }
+
+    function showResult(d) {
+      const isHealthy = d.is_healthy;
+      const barColor = isHealthy ? 'var(--green)' : d.confidence > 85 ? 'var(--amber)' : 'var(--red)';
+      const nameClass = isHealthy ? 'healthy' : 'disease';
+      const displayName = d.disease.replace(/_/g, ' ');
+
+      const solutions = (d.solutions || []).map((s, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        return `<li class="solution-item" style="animation-delay:${i * 0.07}s">
+          <span class="solution-num">${num}</span>
+          <span>${s}</span>
+        </li>`;
+      }).join('');
+
+      document.getElementById('results-body').innerHTML = `
+        <div class="result-inner">
+          <img class="result-img" src="${d.image_url}" alt="Analyzed leaf" onerror="this.style.display='none'"/>
+          <div class="result-info">
+            <div class="disease-header">
+              <h2 class="disease-name ${nameClass}">${displayName}</h2>
+              <span class="plant-badge">${d.plant}</span>
+            </div>
+            <div class="conf-row">
+              <span class="conf-label">Confidence</span>
+              <span class="conf-pct" style="color:${barColor}">${d.confidence}%</span>
+            </div>
+            <div class="conf-bar-bg">
+              <div class="conf-bar-fill" style="width:${d.confidence}%;background:${barColor}"></div>
+            </div>
+            <p class="section-label">About this disease</p>
+            <p class="description">${d.description}</p>
+          </div>
+        </div>
+        <div style="padding:0 0 4px">
+          <p class="section-label" style="margin-top:16px;margin-bottom:10px">Recommended solutions</p>
+          <ul class="solutions-list">${solutions}</ul>
+        </div>`;
+    }
+  </script>
+</body>
+</html>
